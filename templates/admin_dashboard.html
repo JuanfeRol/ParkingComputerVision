@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin Dashboard</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <style>
+      .card{background:rgba(255,255,255,0.02);padding:16px;border-radius:8px}
+      table{width:100%;border-collapse:collapse}
+      th,td{padding:12px 10px;border-bottom:1px solid rgba(255,255,255,0.03);text-align:left}
+      .topbar{display:flex;justify-content:center;align-items:center;margin-bottom:18px}
+      a.btn{background:var(--accent);color:#fff;padding:8px 12px;border-radius:6px;text-decoration:none}
+      /* Fixed logout button on top-left */
+      .logout-fixed{position:fixed;left:18px;top:18px;z-index:1200}
+      /* Center the main card */
+      .centerWrap{display:flex;align-items:center;justify-content:center;min-height:60vh}
+      h3.title{font-size:20px;margin:0}
+    </style>
+  </head>
+  <body>
+    <a class="btn logout-fixed" href="/admin/logout">Cerrar sesión</a>
+    <main style="padding:36px">
+      <div class="topbar"><h3 class="title">Panel de Administración — Registro de Cambios</h3></div>
+      <div class="centerWrap">
+        <div style="width:100%;max-width:980px">
+          <div class="card">
+            {% if logs %}
+            <div style="overflow:auto;max-height:60vh">
+              <table>
+                <thead><tr><th>Timestamp</th><th>ID</th><th>Nuevo estado</th></tr></thead>
+                <tbody>
+                  {% for r in logs %}
+                  <tr>
+                    <td>{{ r.timestamp }}</td>
+                    <td>{{ r.id }}</td>
+                    <td>{{ r.new_state }}</td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+            {% else %}
+            <p style="padding:18px">No hay registros aun.</p>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </main>
+  </body>
+</html>

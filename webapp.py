@@ -1,4 +1,4 @@
-from flask import Flask, render_template, send_from_directory, jsonify
+from flask import Flask, render_template, send_from_directory, jsonify, request, redirect, url_for, session
 import pickle
 import csv
 import os
@@ -8,6 +8,13 @@ COORD_FILE = os.path.join(APP_DIR, 'CarParkPos')
 STATE_FILE = os.path.join(APP_DIR, 'state.csv')
 
 app = Flask(__name__)
+app.secret_key = 'replace-this-with-a-better-secret'
+
+
+ADMIN_USER = 'root'
+ADMIN_PASS = 'root'
+
+STATE_CHANGES_FILE = os.path.join(APP_DIR, 'state_changes.csv')
 
 
 def load_positions():
@@ -54,6 +61,46 @@ def api_positions():
     for p in pos:
         p['state'] = states.get(p['id'], 'free')
     return jsonify(pos)
+
+
+def load_change_log():
+    logs = []
+    if os.path.exists(STATE_CHANGES_FILE):
+        try:
+            with open(STATE_CHANGES_FILE, 'r', newline='') as f:
+                reader = csv.DictReader(f)
+                for r in reader:
+                    logs.append(r)
+        except Exception:
+            pass
+    return logs
+
+
+@app.route('/admin/login', methods=['GET', 'POST'])
+def admin_login():
+    if request.method == 'POST':
+        user = request.form.get('username')
+        pw = request.form.get('password')
+        if user == ADMIN_USER and pw == ADMIN_PASS:
+            session['admin'] = True
+            return redirect(url_for('admin_dashboard'))
+        else:
+            return render_template('admin_login.html', error='Credenciales inválidas')
+    return render_template('admin_login.html')
+
+
+@app.route('/admin/logout')
+def admin_logout():
+    session.pop('admin', None)
+    return redirect(url_for('admin_login'))
+
+
+@app.route('/admin/dashboard')
+def admin_dashboard():
+    if not session.get('admin'):
+        return redirect(url_for('admin_login'))
+    logs = load_change_log()
+    return render_template('admin_dashboard.html', logs=logs)
 
 
 if __name__ == '__main__':

@@ -3,6 +3,7 @@ import numpy as np
 import pickle
 import csv
 import os
+from datetime import datetime
 
 # --- Configuración ---
 VIDEO_PATH = 'video_estacionamiento.mp4'  # Ruta a su archivo de video
@@ -12,6 +13,7 @@ PARKING_SPOT_THRESHOLD = 900              # Umbral de píxeles: AJUSTE este valo
                                           # Un valor bajo (~400-800) sugiere que está libre.
 # CSV file to publish states for the web UI
 STATE_FILE = 'state.csv'
+STATE_CHANGES_FILE = 'state_changes.csv'
 # ---------------------
 
 # Cargar las coordenadas de los cajones
@@ -101,11 +103,34 @@ while True:
     # Escribir el CSV de estado solo si cambió (reduce escrituras)
     try:
         if states != prev_states:
+            # write current state snapshot
             with open(STATE_FILE, 'w', newline='') as f:
                 writer = csv.writer(f)
                 writer.writerow(['id', 'state'])
                 for i, s in enumerate(states):
                     writer.writerow([i, s])
+
+            # append per-spot changes to the change log with timestamp
+            try:
+                # ensure file has header
+                write_header = not os.path.exists(STATE_CHANGES_FILE)
+                with open(STATE_CHANGES_FILE, 'a', newline='') as cf:
+                    logw = csv.writer(cf)
+                    if write_header:
+                        logw.writerow(['timestamp', 'id', 'new_state'])
+                    if prev_states is None:
+                        # on first write, log the initial states as changes
+                        for i, s in enumerate(states):
+                            logw.writerow([datetime.now().isoformat(), i, s])
+                    else:
+                        # log only diffs
+                        for i, s in enumerate(states):
+                            if i >= len(prev_states) or prev_states[i] != s:
+                                logw.writerow([datetime.now().isoformat(), i, s])
+            except Exception:
+                # don't break main loop if logging fails
+                pass
+
             prev_states = list(states)
     except Exception:
         # No bloquear la aplicación si el CSV no se puede escribir
